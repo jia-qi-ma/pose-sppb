@@ -55,56 +55,58 @@ def dist(a, b):
     return float(np.hypot(a[0] - b[0], a[1] - b[1]))
 
 
-def y_overlap_ratio(pts):
-    """两只脚在竖直方向的投影重叠率。1 = 完全重合，越小说明前后错开越多。"""
-    l_top, l_bot = sorted([pts[29][1], pts[31][1]])
-    r_top, r_bot = sorted([pts[30][1], pts[32][1]])
-    ov = min(l_bot, r_bot) - max(l_top, r_top)
-    avg = ((l_bot - l_top) + (r_bot - r_top)) / 2
-    return ov / avg if avg > 1 else 0.0
+def foot_decompose(pts):
+    """把两脚中心的位移分解到「沿脚长」和「垂直脚」两个方向。
+
+    这样得到的量跟机位角度无关：不管相机正对还是斜侧，
+    「前后错开」永远落在脚自己的朝向上，不会被投影搅乱。
+    """
+    ul = np.array(pts[31]) - np.array(pts[29])
+    ur = np.array(pts[32]) - np.array(pts[30])
+    foot_len = (np.linalg.norm(ul) + np.linalg.norm(ur)) / 2
+    if foot_len < 1:
+        return None
+
+    u = ul / (np.linalg.norm(ul) + 1e-6) + ur / (np.linalg.norm(ur) + 1e-6)
+    u = u / (np.linalg.norm(u) + 1e-6)
+    perp = np.array([-u[1], u[0]])
+
+    c_l = (np.array(pts[29]) + np.array(pts[31])) / 2
+    c_r = (np.array(pts[30]) + np.array(pts[32])) / 2
+    d = c_l - c_r
+
+    return abs(float(d @ u)) / foot_len, abs(float(d @ perp)) / foot_len, foot_len
 
 
 def features(pts):
     """pts 为像素坐标的 33 点"""
+    res = foot_decompose(pts)
+    if res is None:
+        return None
+    along, across, foot_len = res
+
     shoulder = dist(pts[11], pts[12])
-    ankle_gap = dist(pts[27], pts[28])
-
-    foot_l = (pts[29], pts[31])   # 左脚跟、左脚尖
-    foot_r = (pts[30], pts[32])
-    len_l = dist(*foot_l)
-    len_r = dist(*foot_r)
-    foot_len = (len_l + len_r) / 2
-
-    c_l = ((foot_l[0][0] + foot_l[1][0]) / 2, (foot_l[0][1] + foot_l[1][1]) / 2)
-    c_r = ((foot_r[0][0] + foot_r[1][0]) / 2, (foot_r[0][1] + foot_r[1][1]) / 2)
-    c = ((c_l[0] + c_r[0]) / 2, (c_l[1] + c_r[1]) / 2)
-
-    if shoulder < 1 or foot_len < 1:
+    if shoulder < 1:
         return None
 
     return {
-        "r_dx": abs(c_l[0] - c_r[0]) / shoulder,
-        "r_dy": abs(c_l[1] - c_r[1]) / foot_len,
-        "r_gap": ankle_gap / shoulder,
-        "foot_sh": foot_len / shoulder,
-        "r_ov": y_overlap_ratio(pts),
-        "cy": c[1],
+        "along": along,      # 前后错开，以脚长为单位
+        "across": across,    # 左右分开，以脚长为单位
+        "r_gap": dist(pts[27], pts[28]) / shoulder,
+        "foot_px": foot_len,
     }
 
 
 def classify(f):
-    """三层判断：
-    横向拉得很开 -> 失稳；
-    两脚竖直投影几乎重合 -> 并排；
-    横向几乎重合但前后错开 -> 全足距；
-    其余 -> 半足距。
+    """按「前后错开」优先判断：
+    前后错开超过 0.7 个脚长 -> 全足距；
+    前后几乎对齐、左右明显分开 -> 并排；
+    两头都不明显 -> 半足距（两脚重叠一半）。
     """
-    if f["r_dx"] > 0.80:
-        return "no-balance"
-    if f["r_ov"] > 0.65:
-        return "feet-together"
-    if f["r_dx"] < 0.25:
+    if f["along"] > 0.70:
         return "tandem"
+    if f["across"] > 0.70:
+        return "feet-together"
     return "semi-tandem"
 
 
@@ -139,25 +141,24 @@ def main():
             if pred == r["label"]:
                 hit += 1
             print(f"  {mark} 真实 {r['label']:<14} 预测 {pred:<14} "
-                  f"dx={r['r_dx']:.2f} dy={r['r_dy']:.2f} gap={r['r_gap']:.2f}")
+                  f"前后={r['along']:.2f} 左右={r['across']:.2f} gap={r['r_gap']:.2f}")
         print(f"\n准确率 {hit}/{len(ok)} = {hit / len(ok) * 100:.1f}%")
         return 0
 
-    print(f"{'类别':<16}{'dx':>6}{'dy':>6}{'gap':>6}{'ov':>6}{'foot/sh':>8}")
+    print(f"{'类别':<16}{'前后':>7}{'左右':>7}{'gap':>7}{'脚长px':>8}")
     for cls in CLASSES:
         sub = [r for r in ok if r["label"] == cls]
         if not sub:
             continue
-        dx = np.mean([r["r_dx"] for r in sub])
-        dy = np.mean([r["r_dy"] for r in sub])
+        al = np.mean([r["along"] for r in sub])
+        ac = np.mean([r["across"] for r in sub])
         gp = np.mean([r["r_gap"] for r in sub])
-        ov = np.mean([r["r_ov"] for r in sub])
-        fs = np.mean([r["foot_sh"] for r in sub])
-        print(f"{cls:<16}{dx:>6.2f}{dy:>6.2f}{gp:>6.2f}{ov:>6.2f}{fs:>8.2f}")
+        fp = np.mean([r["foot_px"] for r in sub])
+        print(f"{cls:<16}{al:>7.2f}{ac:>7.2f}{gp:>7.2f}{fp:>8.0f}")
 
     out = ROOT / "samples" / "balance_features.csv"
     with open(out, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=["file", "label", "ok", "r_dx", "r_dy", "r_gap", "foot_sh", "r_ov", "cy"])
+        w = csv.DictWriter(fh, fieldnames=["file", "label", "ok", "along", "across", "r_gap", "foot_px"])
         w.writeheader()
         w.writerows(rows)
     print(f"\n明细: {out}")
