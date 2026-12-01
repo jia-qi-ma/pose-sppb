@@ -39,10 +39,17 @@ def score_5xsts(seconds):
 
 
 def to_csv(video):
-    """视频先过一遍 analyze_video，生成 CSV"""
+    """视频先过一遍 analyze_video，生成 CSV
+
+    复用条件：CSV 比视频新。视频若被替换过（哪怕同名），
+    旧 CSV 会直接作废，避免用过期关键点算分。
+    """
     video = Path(video)
     csv = ROOT / "samples" / f"{video.stem}_pose.csv"
-    if csv.exists():
+
+    if csv.exists() and (
+        not video.exists() or csv.stat().st_mtime >= video.stat().st_mtime
+    ):
         print(f"复用已有数据: {csv.name}")
         return csv
 
