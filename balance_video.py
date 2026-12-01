@@ -15,8 +15,7 @@ import numpy as np
 
 from balance_pose import classify, features
 
-ROOT = Path(r"D:/WORKBUDDYproject/pose-sppb")
-MODEL = ROOT / "pose_landmarker_lite.task"
+from paths import MODEL, ROOT  # noqa: E402
 
 LABEL_CN = {
     "feet-together": "并排",

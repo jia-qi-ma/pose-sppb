@@ -20,7 +20,7 @@ import numpy as np
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
-ROOT = Path(r"D:/WORKBUDDYproject/pose-sppb")
+from paths import ROOT  # noqa: E402
 DATA = ROOT / "datasets/balance/test"
 MODEL = ROOT / "pose_landmarker_lite.task"
 CLASSES = ["feet-together", "semi-tandem", "tandem", "no-balance"]
@@ -156,7 +156,7 @@ def main():
         fp = np.mean([r["foot_px"] for r in sub])
         print(f"{cls:<16}{al:>7.2f}{ac:>7.2f}{gp:>7.2f}{fp:>8.0f}")
 
-    out = ROOT / "samples" / "balance_features.csv"
+    out = OUT_DIR / "balance_features.csv"
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["file", "label", "ok", "along", "across", "r_gap", "foot_px"])
         w.writeheader()

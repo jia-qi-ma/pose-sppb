@@ -28,8 +28,7 @@ from run_sppb import analyze, score_5xsts, to_csv
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
-ROOT = Path(r"D:/WORKBUDDYproject/pose-sppb")
-MODEL = ROOT / "pose_landmarker_lite.task"
+from paths import MODEL, OUT_DIR, ROOT  # noqa: E402
 HOLD = 10.0
 # 滑窗投票会在切换点吃掉头尾各约 0.5 秒，这里给一点容差
 TOL = 0.35
@@ -357,12 +356,12 @@ def main():
         ax.grid(alpha=0.25)
 
     tag = args.tag or "sppb"
-    out = ROOT / "samples" / f"sppb_report_{tag}.png"
+    out = OUT_DIR / f"sppb_report_{tag}.png"
     fig.tight_layout()
     fig.savefig(out, dpi=130)
     print(f"\n报告图: {out}")
 
-    pdf_out = ROOT / "samples" / f"sppb_report_{tag}.pdf"
+    pdf_out = OUT_DIR / f"sppb_report_{tag}.pdf"
     build_pdf(bal_detail, walk_detail, sts_detail, total, full, pdf_out, args.subject)
     print(f"报告 PDF: {pdf_out}")
     return 0

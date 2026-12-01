@@ -24,7 +24,7 @@ from count_sts import detect_events, fill_and_smooth, load_series
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
-ROOT = Path(r"D:/WORKBUDDYproject/pose-sppb")
+from paths import OUT_DIR, ROOT  # noqa: E402
 
 
 def score_5xsts(seconds):
@@ -45,7 +45,7 @@ def to_csv(video):
     旧 CSV 会直接作废，避免用过期关键点算分。
     """
     video = Path(video)
-    csv = ROOT / "samples" / f"{video.stem}_pose.csv"
+    csv = OUT_DIR / f"{video.stem}_pose.csv"
 
     if csv.exists() and (
         not video.exists() or csv.stat().st_mtime >= video.stat().st_mtime
@@ -53,7 +53,7 @@ def to_csv(video):
         print(f"复用已有数据: {csv.name}")
         return csv
 
-    out_mp4 = ROOT / "samples" / f"{video.stem}_pose.mp4"
+    out_mp4 = OUT_DIR / f"{video.stem}_pose.mp4"
     print(f"正在分析视频: {video.name}")
     subprocess.run(
         [sys.executable, str(ROOT / "analyze_video.py"), str(video),
@@ -126,7 +126,7 @@ def report(t, y, frames, name):
     ax.grid(alpha=0.25)
     ax.legend(loc="upper right", fontsize=9)
 
-    out = ROOT / "samples" / f"report_{name}.png"
+    out = OUT_DIR / f"report_{name}.png"
     fig.tight_layout()
     fig.savefig(out, dpi=130)
     print(f"\n报告图: {out}")

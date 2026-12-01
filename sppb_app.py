@@ -20,7 +20,10 @@ import numpy as np
 from PIL import Image, ImageTk
 
 ROOT = Path(__file__).resolve().parent
-SAMPLES = ROOT / "samples"
+try:
+    from paths import OUT_DIR as SAMPLES
+except Exception:
+    SAMPLES = ROOT / "samples"
 LOG_PATH = SAMPLES / "app.log"
 
 
@@ -253,7 +256,7 @@ class App:
             messagebox.showwarning("缺少视频", "至少要选一段视频。")
             return
 
-        args = [sys.executable, str(ROOT / "sppb_report.py")]
+        args = []
         if self.subject.get().strip():
             args += ["--subject", self.subject.get().strip()]
         if self.paths["sts"].get():
@@ -280,18 +283,49 @@ class App:
         threading.Thread(target=self.work, args=(args,), daemon=True).start()
 
     def work(self, args):
+        """直接在当前进程里跑分析。
+
+        不能用 subprocess：打包成 exe 之后没有独立 Python 解释器，
+        sys.executable 指向 exe 自身，再起进程会直接失败。
+        """
+        import contextlib
+        import io
+        import traceback
+
+        class QueueWriter(io.TextIOBase):
+            def __init__(self, q):
+                self.q = q
+                self.buf = ""
+
+            def write(self, s):
+                if not s:
+                    return 0
+                self.buf += s
+                while "\n" in self.buf:
+                    line, self.buf = self.buf.split("\n", 1)
+                    self.q.put(line + "\n")
+                return len(s)
+
+            def flush(self):
+                if self.buf:
+                    self.q.put(self.buf)
+                    self.buf = ""
+
+        old_argv = sys.argv
         try:
-            proc = subprocess.Popen(
-                args, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, encoding="utf-8", errors="replace", bufsize=1)
-            for line in proc.stdout:
-                self.q.put(line)
-            proc.wait()
-            self.q.put(f"\n[完成] 退出码 {proc.returncode}\n")
-            self.q.put("__DONE__")
-        except Exception as e:
-            self.q.put(f"运行出错：{e}\n")
-            self.q.put("__DONE__")
+            import sppb_report
+            sys.argv = ["sppb_report.py"] + args
+            writer = QueueWriter(self.q)
+            with contextlib.redirect_stdout(writer), contextlib.redirect_stderr(writer):
+                sppb_report.main()
+            writer.flush()
+        except SystemExit:
+            pass
+        except Exception:
+            self.q.put(traceback.format_exc())
+        finally:
+            sys.argv = old_argv
+        self.q.put("__DONE__")
 
     def drain(self):
         try:
