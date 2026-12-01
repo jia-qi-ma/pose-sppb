@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 模型权重：第三方资产，不放仓库，用 fetch_model.py 下载
+*.task
+*.tflite
+
+# 影像与运行产出：含受试者画面，绝不入库
+samples/
+datasets/
+snapshots/
+*.mp4
+*.mov
+*.avi
+*.m4s
+snapshot*.jpg
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
