@@ -21,6 +21,7 @@ from PIL import Image, ImageTk
 
 ROOT = Path(__file__).resolve().parent
 SAMPLES = ROOT / "samples"
+LOG_PATH = SAMPLES / "app.log"
 
 
 def extract_frame(video, max_h=700):
@@ -272,6 +273,10 @@ class App:
         self.run_btn.config(state="disabled")
         self.status.config(text="分析中，请稍候…", foreground="#b7791f")
         self.log.delete("1.0", "end")
+        try:
+            LOG_PATH.write_text("", encoding="utf-8")
+        except Exception:
+            pass
         threading.Thread(target=self.work, args=(args,), daemon=True).start()
 
     def work(self, args):
@@ -299,6 +304,11 @@ class App:
                     continue
                 self.log.insert("end", item)
                 self.log.see("end")
+                try:
+                    with open(LOG_PATH, "a", encoding="utf-8") as fh:
+                        fh.write(item)
+                except Exception:
+                    pass
                 if "报告图:" in item:
                     self.report_path = item.split("报告图:")[-1].strip()
                 if "报告 PDF:" in item:
