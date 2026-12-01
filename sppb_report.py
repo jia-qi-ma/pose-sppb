@@ -122,6 +122,110 @@ def walk_measure(video, x_from, x_to, dist_m=4.0):
     return t_to - t_from, dist_m / (t_to - t_from), t, xs, t_from, t_to
 
 
+def build_pdf(bal_detail, walk_detail, sts_detail, total, full, out_path, subject=""):
+    """生成 A4 单页报告，可打印、可存档"""
+    from datetime import datetime
+
+    fig = plt.figure(figsize=(8.27, 11.69))
+    fig.patch.set_facecolor("white")
+
+    fig.text(0.5, 0.955, "SPPB 简易体能状况评估", ha="center",
+             fontsize=20, fontweight="bold", color="#1a202c")
+    fig.text(0.5, 0.925, "Short Physical Performance Battery", ha="center",
+             fontsize=9, color="#718096")
+
+    today = datetime.now().strftime("%Y 年 %m 月 %d 日")
+    info = f"评估日期  {today}"
+    if subject:
+        info += f"        受试者  {subject}"
+    fig.text(0.5, 0.895, info, ha="center", fontsize=10, color="#4a5568")
+
+    # 总分
+    fig.text(0.5, 0.845, f"{total}", ha="center", fontsize=44,
+             fontweight="bold", color="#2f855a")
+    fig.text(0.5, 0.808, f"总分  /  {full}", ha="center", fontsize=11, color="#4a5568")
+
+    # 三项分数条
+    items = []
+    if bal_detail:
+        items.append(("平衡", sum(d[2] for d in bal_detail), 4))
+    if walk_detail:
+        items.append(("步速", score_walk(walk_detail[4]), 4))
+    if sts_detail:
+        items.append(("起坐", sts_detail[4], 4))
+
+    n = len(items)
+    if n:
+        w = 0.22
+        gap = (1 - n * w) / (n + 1)
+        ax = fig.add_axes([0, 0.705, 1, 0.09])
+        ax.axis("off")
+        for i, (name, sc, top) in enumerate(items):
+            x0 = gap + i * (w + gap)
+            ax.add_patch(plt.Rectangle((x0, 0.12), w, 0.72,
+                                       facecolor="#f7fafc", edgecolor="#cbd5e0", lw=0.8,
+                                       transform=ax.transAxes, zorder=1))
+            ax.text(x0 + w / 2, 0.62, name, ha="center", va="center",
+                    fontsize=11, color="#4a5568", transform=ax.transAxes)
+            ax.text(x0 + w / 2, 0.34, f"{sc} / {top}", ha="center", va="center",
+                    fontsize=18, fontweight="bold", color="#2f855a",
+                    transform=ax.transAxes)
+
+    # 三张曲线
+    y0 = 0.535
+    hgt = 0.125
+    step = 0.175
+
+    if bal_detail:
+        ax = fig.add_axes([0.13, y0, 0.75, hgt])
+        names = [d[0] for d in bal_detail]
+        durs = [d[1] for d in bal_detail]
+        cols = ["#2f855a" if d >= HOLD - TOL else ("#d69e2e" if d > 0 else "#c53030")
+                for d in durs]
+        ax.barh(names, durs, color=cols, height=0.5)
+        ax.axvline(HOLD, color="#4a5568", ls="--", lw=1)
+        ax.set_xlim(0, max(12, max(durs) + 1))
+        ax.tick_params(labelsize=7.5, pad=1)
+        ax.set_title("平衡：三种站姿保持时长（虚线为 10 秒达标线）", fontsize=9.5, loc="left", pad=4)
+        ax.grid(axis="x", alpha=0.25)
+        y0 -= step
+
+    if walk_detail:
+        ax = fig.add_axes([0.13, y0, 0.75, hgt])
+        t, xs, tf, tt, dur, speed, xf, xt = walk_detail
+        ax.plot(t, xs, color="#2b6cb0", lw=1.3)
+        ax.axhline(xf, color="#c53030", ls="--", lw=0.9)
+        ax.axhline(xt, color="#2f855a", ls="--", lw=0.9)
+        ax.axvspan(tf, tt, color="#f6e05e", alpha=0.3, lw=0)
+        ax.set_ylabel("髋部横向位置", fontsize=7.5)
+        ax.tick_params(labelsize=7.5, pad=1)
+        ax.set_title(f"步速：4 米用时 {dur:.2f}s，速度 {speed:.2f} m/s", fontsize=9.5, loc="left", pad=4)
+        ax.grid(alpha=0.25)
+        y0 -= step
+
+    if sts_detail:
+        ax = fig.add_axes([0.13, y0, 0.75, hgt])
+        t, y, frames, dur, sc = sts_detail
+        ax.plot(t, y, color="#2b6cb0", lw=1.2)
+        ax.invert_yaxis()
+        for f in frames:
+            ax.axvline(t[f], color="#2f855a", ls="--", lw=0.8)
+        ax.axvspan(t[frames[0]], t[frames[4]], color="#f6e05e", alpha=0.25, lw=0)
+        ax.set_xlabel("时间 (s)", fontsize=7.5, labelpad=1)
+        ax.set_ylabel("髋部高度", fontsize=7.5)
+        ax.tick_params(labelsize=7.5, pad=1)
+        ax.set_title(f"起坐：5 次用时 {dur:.2f}s（虚线为每次站直时刻）", fontsize=9.5, loc="left", pad=4)
+        ax.grid(alpha=0.25)
+
+    note = ("说明：本报告由单目摄像头视频自动分析生成，用于体能筛查参考。\n"
+            "动作规范性与测试安全性须由专业人员现场确认，不能作为诊断依据。")
+    fig.text(0.5, 0.085, note, ha="center", fontsize=8, color="#718096", linespacing=1.6)
+
+    fig.savefig(out_path, format="pdf")
+    plt.close(fig)
+    return out_path
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sts", help="5 次起坐视频")
@@ -130,6 +234,7 @@ def main():
     ap.add_argument("--walk-from", type=float, default=None, help="起点线中点 x（像素）")
     ap.add_argument("--walk-to", type=float, default=None, help="终点线中点 x（像素）")
     ap.add_argument("--tag", default=None, help="报告文件名标记")
+    ap.add_argument("--subject", default="", help="受试者姓名或编号（可留空）")
     args = ap.parse_args()
 
     if not any([args.sts, args.balance, args.walk]):
@@ -256,6 +361,10 @@ def main():
     fig.tight_layout()
     fig.savefig(out, dpi=130)
     print(f"\n报告图: {out}")
+
+    pdf_out = ROOT / "samples" / f"sppb_report_{tag}.pdf"
+    build_pdf(bal_detail, walk_detail, sts_detail, total, full, pdf_out, args.subject)
+    print(f"报告 PDF: {pdf_out}")
     return 0
 
 

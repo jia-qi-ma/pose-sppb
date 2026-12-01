@@ -43,32 +43,37 @@ def extract_frame(video, max_h=700):
 
 
 class LineMarker(tk.Toplevel):
-    """弹出空景帧，让用户在图上点两下，标出 4 米的起止位置"""
+    """弹出视频帧，可逐段翻帧，找到地面清楚的一帧再标线"""
 
     def __init__(self, master, video, on_done):
         super().__init__(master)
         self.title("标注步速起止线")
         self.on_done = on_done
         self.points = []
+        self.photo = None
+        self.scale = 1.0
 
-        frame = extract_frame(video)
-        if frame is None:
-            messagebox.showerror("读取失败", "无法从该视频取帧。")
-            self.destroy()
-            return
+        self.cap = cv2.VideoCapture(str(video))
+        self.fps = self.cap.get(cv2.CAP_PROP_FPS) or 30.0
+        total = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        self.dur = total / self.fps if self.fps else 0.0
 
-        self.h, self.w = frame.shape[:2]
-        self.scale = min(1.0, 700 / self.h)
-        dw, dh = int(self.w * self.scale), int(self.h * self.scale)
-        rgb = cv2.cvtColor(cv2.resize(frame, (dw, dh)), cv2.COLOR_BGR2RGB)
-        self.photo = ImageTk.PhotoImage(Image.fromarray(rgb))
+        ttk.Label(self, text="翻到地面清楚、没有遮挡的一帧，然后点起点线中段、再点终点线中段",
+                  font=("Microsoft YaHei", 9)).pack(pady=(8, 4), padx=8)
 
-        ttk.Label(self, text="先点起点线的中段，再点终点线的中段（各点一下）",
-                  font=("Microsoft YaHei", 9)).pack(pady=6)
+        nav = ttk.Frame(self)
+        nav.pack(fill="x", padx=8)
+        ttk.Button(nav, text="◀ 1 秒", command=lambda: self.shift(-1.0)).pack(side="left")
+        ttk.Button(nav, text="◀ 0.2 秒", command=lambda: self.shift(-0.2)).pack(side="left", padx=4)
+        self.time_lbl = ttk.Label(nav, text="0.0 s", width=12, anchor="center")
+        self.time_lbl.pack(side="left", padx=8)
+        ttk.Button(nav, text="0.2 秒 ▶", command=lambda: self.shift(0.2)).pack(side="left", padx=4)
+        ttk.Button(nav, text="1 秒 ▶", command=lambda: self.shift(1.0)).pack(side="left")
+        ttk.Label(nav, text=f"（视频共 {self.dur:.1f} 秒）",
+                  foreground="#777", font=("Microsoft YaHei", 8)).pack(side="left", padx=10)
 
-        self.canvas = tk.Canvas(self, width=dw, height=dh, cursor="cross", bg="#222")
-        self.canvas.pack(padx=8)
-        self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
+        self.canvas = tk.Canvas(self, cursor="cross", bg="#222", width=880, height=520)
+        self.canvas.pack(padx=8, pady=6)
         self.canvas.bind("<Button-1>", self.on_click)
 
         bar = ttk.Frame(self)
@@ -79,8 +84,28 @@ class LineMarker(tk.Toplevel):
         self.ok_btn = ttk.Button(bar, text="确定", command=self.confirm, state="disabled")
         self.ok_btn.pack(side="right", padx=4)
 
+        self.load(0.0)
         self.transient(master)
         self.grab_set()
+        self.protocol("WM_DELETE_WINDOW", self.close)
+
+    def load(self, t):
+        self.t = max(0.0, min(max(self.dur - 0.06, 0.0), t))
+        self.cap.set(cv2.CAP_PROP_POS_MSEC, self.t * 1000)
+        ok, frame = self.cap.read()
+        if not ok:
+            return
+        h, w = frame.shape[:2]
+        self.scale = min(1.0, 880 / w, 520 / h)
+        dw, dh = int(w * self.scale), int(h * self.scale)
+        rgb = cv2.cvtColor(cv2.resize(frame, (dw, dh)), cv2.COLOR_BGR2RGB)
+        self.photo = ImageTk.PhotoImage(Image.fromarray(rgb))
+        self.canvas.config(width=dw, height=dh)
+        self.reset()
+        self.time_lbl.config(text=f"{self.t:.1f} s")
+
+    def shift(self, dt):
+        self.load(self.t + dt)
 
     def on_click(self, ev):
         if len(self.points) >= 2:
@@ -92,16 +117,19 @@ class LineMarker(tk.Toplevel):
         self.canvas.create_oval(x - 5, y - 5, x + 5, y + 5, fill=color, outline="")
 
         if len(self.points) == 1:
-            self.info.config(text=f"起点已标 (x={x/self.scale:.0f} 原图)，请点终点", foreground="#c53030")
+            self.info.config(text=f"起点已标（原图 x={x / self.scale:.0f}），请点终点",
+                             foreground="#c53030")
         else:
-            self.info.config(text=f"两点都标好了 (原图 x={self.points[0][0]/self.scale:.0f} → "
-                                  f"{self.points[1][0]/self.scale:.0f})", foreground="#2f855a")
+            self.info.config(
+                text=f"两点已标（原图 x={self.points[0][0] / self.scale:.0f} → "
+                     f"{self.points[1][0] / self.scale:.0f}）", foreground="#2f855a")
             self.ok_btn.config(state="normal")
 
     def reset(self):
         self.points = []
         self.canvas.delete("all")
-        self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
+        if self.photo is not None:
+            self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
         self.info.config(text="还没点", foreground="#b7791f")
         self.ok_btn.config(state="disabled")
 
@@ -110,6 +138,14 @@ class LineMarker(tk.Toplevel):
             x1 = self.points[0][0] / self.scale
             x2 = self.points[1][0] / self.scale
             self.on_done(x1, x2)
+        self.close()
+
+    def close(self):
+        try:
+            self.cap.release()
+        except Exception:
+            pass
+        self.grab_release()
         self.destroy()
 
 
@@ -123,8 +159,10 @@ class App:
         self.paths = {"sts": tk.StringVar(), "balance": tk.StringVar(), "walk": tk.StringVar()}
         self.walk_from = tk.StringVar()
         self.walk_to = tk.StringVar()
+        self.subject = tk.StringVar()
         self.q = queue.Queue()
         self.report_path = None
+        self.pdf_path = None
 
         pad = {"padx": 12, "pady": 6}
         title = ttk.Label(root, text="SPPB 评估助手", font=("Microsoft YaHei", 15, "bold"))
@@ -165,6 +203,10 @@ class App:
 
         btns = ttk.Frame(root)
         btns.pack(fill="x", **pad)
+        ttk.Label(btns, text="受试者").pack(side="left")
+        ttk.Entry(btns, textvariable=self.subject, width=18).pack(side="left", padx=6)
+        ttk.Label(btns, text="（可留空）", foreground="#777",
+                  font=("Microsoft YaHei", 8)).pack(side="left", padx=(0, 16))
         self.run_btn = ttk.Button(btns, text="开始分析", command=self.start)
         self.run_btn.pack(side="left")
         ttk.Button(btns, text="打开报告文件夹",
@@ -211,6 +253,8 @@ class App:
             return
 
         args = [sys.executable, str(ROOT / "sppb_report.py")]
+        if self.subject.get().strip():
+            args += ["--subject", self.subject.get().strip()]
         if self.paths["sts"].get():
             args += ["--sts", self.paths["sts"].get()]
         if self.paths["balance"].get():
@@ -257,14 +301,17 @@ class App:
                 self.log.see("end")
                 if "报告图:" in item:
                     self.report_path = item.split("报告图:")[-1].strip()
+                if "报告 PDF:" in item:
+                    self.pdf_path = item.split("报告 PDF:")[-1].strip()
         except queue.Empty:
             pass
         self.root.after(100, self.drain)
 
     def after_done(self):
-        if self.report_path and Path(self.report_path).exists():
+        target = self.pdf_path or self.report_path
+        if target and Path(target).exists():
             try:
-                os.startfile(str(self.report_path))
+                os.startfile(str(target))
             except Exception:
                 pass
 
