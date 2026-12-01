@@ -2,26 +2,29 @@
 
 原则：宁可拒绝分析，也不给一个看起来正常的错误分数。
 
+数据来源
+    统一从 analyze_video.py 生成的 CSV 读，不再自己跑一遍检测。
+    之前各模块各跑一次，同一段视频能得出不同结果（2 次 vs 6 次），
+    这是必须消除的不确定性。
+
 检查项
     通用    检出率、人体高度像素、踝关节可见度
     平衡    脚部像素（决定能不能分清三种站姿）
-    起坐    髋高变化幅度（决定有没有真的坐下站起）
-    步速    是否越过两条起止线
+    起坐    髋高变化幅度 + 状态机确认存在稳定坐姿
 
 判定分三级
     拒绝  不给分数，提示重拍
     警告  出分数，但标注"结果可能不可靠"
     通过  正常出分
 """
+import csv
 import sys
+from pathlib import Path
 
 import cv2
-import mediapipe as mp
 import numpy as np
-from mediapipe.tasks import python
-from mediapipe.tasks.python import vision
 
-MODEL = r"D:/WORKBUDDYproject/pose-sppb/pose_landmarker_lite.task"
+from run_sppb import to_csv
 
 
 def angle3(a, b, c):
@@ -35,106 +38,66 @@ def angle3(a, b, c):
 
 
 def collect(video):
-    """逐帧检测，收集质量指标"""
-    base = python.BaseOptions(model_asset_path=MODEL)
-    opts = vision.PoseLandmarkerOptions(
-        base_options=base, running_mode=vision.RunningMode.VIDEO, num_poses=1,
-        min_pose_detection_confidence=0.5, min_tracking_confidence=0.5)
-    lm = vision.PoseLandmarker.create_from_options(opts)
+    """从统一 CSV 读指标，保证与出分用的是同一份数据"""
+    video = Path(video)
+    csv_path = to_csv(video)
 
     cap = cv2.VideoCapture(str(video))
+    w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1920
+    h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 1080
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    total = 0
-    hit = 0
+    cap.release()
+
+    rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
+
+    def num(r, key):
+        try:
+            return float(r[key])
+        except (KeyError, TypeError, ValueError):
+            return float("nan")
+
     body_h, foot_px, ankle_vis = [], [], []
     hip_y, knee, times = [], [], []
+    hit = 0
 
-    i = 0
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        total += 1
-        h, w = frame.shape[:2]
-        res = lm.detect_for_video(
-            mp.Image(image_format=mp.ImageFormat.SRGB,
-                     data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)),
-            int(i * 1000 / fps))
-        if res.pose_landmarks:
-            hit += 1
-            p = res.pose_landmarks[0]
-            pts = [(q.x * w, q.y * h) for q in p]
-            times.append(i / fps)
-            body_h.append(abs(pts[27][1] - pts[0][1]))
-            foot_px.append((np.hypot(pts[31][0] - pts[29][0], pts[31][1] - pts[29][1]) +
-                            np.hypot(pts[32][0] - pts[30][0], pts[32][1] - pts[30][1])) / 2)
-            ankle_vis.append(min(p[27].visibility, p[28].visibility))
-            hip_y.append((p[23].y + p[24].y) / 2)
-            kl = angle3(pts[23], pts[25], pts[27])
-            kr = angle3(pts[24], pts[26], pts[28])
-            knee.append(np.nanmean([kl, kr]))
-        i += 1
+    for r in rows:
+        t = num(r, "t")
+        if np.isnan(t) or np.isnan(num(r, "p23_y")):
+            continue
+        hit += 1
+        times.append(t)
 
-    cap.release()
-    lm.close()
+        def pt(i):
+            return num(r, f"p{i}_x") * w, num(r, f"p{i}_y") * h
+
+        head = pt(0)
+        a_l, a_r = pt(27), pt(28)
+        body_h.append(abs(a_l[1] - head[1]))
+
+        h_l, h_r = pt(29), pt(30)
+        t_l, t_r = pt(31), pt(32)
+        foot_px.append((np.hypot(t_l[0] - h_l[0], t_l[1] - h_l[1]) +
+                        np.hypot(t_r[0] - h_r[0], t_r[1] - h_r[1])) / 2)
+
+        ankle_vis.append(min(num(r, "p27_v"), num(r, "p28_v")))
+        hip_y.append((num(r, "p23_y") + num(r, "p24_y")) / 2)
+        knee.append(np.nanmean([angle3(pt(23), pt(25), a_l),
+                                angle3(pt(24), pt(26), a_r)]))
 
     return {
-        "total": total,
+        "total": len(rows),
         "hit": hit,
-        "detect_ratio": hit / total if total else 0,
+        "detect_ratio": hit / len(rows) if rows else 0,
         "fps": fps,
-        "duration": total / fps if fps else 0,
-        "body_h": float(np.median(body_h)) if body_h else 0,
-        "foot_px": float(np.median(foot_px)) if foot_px else 0,
-        "ankle_vis": float(np.median(ankle_vis)) if ankle_vis else 0,
+        "duration": len(rows) / fps if fps else 0,
+        "body_h": float(np.median(body_h)) if body_h else 0.0,
+        "foot_px": float(np.median(foot_px)) if foot_px else 0.0,
+        "ankle_vis": float(np.median(ankle_vis)) if ankle_vis else 0.0,
         "hip_y": np.array(hip_y) if hip_y else np.array([]),
         "knee": np.array(knee) if knee else np.array([]),
         "times": np.array(times) if times else np.array([]),
+        "csv": str(csv_path),
     }
-
-
-def count_cycles(y, fps=30.0):
-    """简化状态机，只数「站起」次数。
-
-    幅度大不代表动作对：原地半蹲的幅度可能比标准起坐还大，
-    所以必须靠状态切换次数来判，而不是靠幅度。
-    """
-    if len(y) < 30:
-        return 0
-    stand = np.percentile(y, 10)
-    sit = np.percentile(y, 90)
-    span = sit - stand
-    if span < 0.05:
-        return 0
-
-    th_sit = stand + 0.62 * span
-    th_stand = stand + 0.38 * span
-    min_frames = max(2, int(0.30 * fps))
-
-    state = "sit" if y[0] > (th_sit + th_stand) / 2 else "stand"
-    n_stand = 0
-    pending, cnt = None, 0
-    for v in y:
-        if v > th_sit:
-            target = "sit"
-        elif v < th_stand:
-            target = "stand"
-        else:
-            pending, cnt = None, 0
-            continue
-        if target == state:
-            pending, cnt = None, 0
-            continue
-        if pending == target:
-            cnt += 1
-        else:
-            pending, cnt = target, 1
-        if cnt >= min_frames:
-            state = target
-            if state == "stand":
-                n_stand += 1
-            pending, cnt = None, 0
-    return n_stand
 
 
 def judge(m, kind):
@@ -168,7 +131,7 @@ def judge(m, kind):
             if span < 0.08:
                 fatal.append(f"髋部高度只变化了 {span:.3f}，没有真正坐下再站起")
 
-            # 复用已验证的状态机：它能区分"真坐下"和"原地半蹲"
+            # 复用已验证的状态机：它能区分「真坐下」和「原地半蹲」
             try:
                 from compare_stopwatch import first_stable_sit
                 from count_sts import detect_events, fill_and_smooth
@@ -205,6 +168,7 @@ def main():
     video, kind = sys.argv[1], sys.argv[2]
 
     m = collect(video)
+    print(f"数据源 {Path(m['csv']).name}")
     print(f"视频 {m['duration']:.1f}s / {m['total']} 帧 / {m['fps']:.1f}fps")
     print(f"  检出率       {m['detect_ratio']*100:5.1f}%")
     print(f"  人体高度     {m['body_h']:5.0f} px")

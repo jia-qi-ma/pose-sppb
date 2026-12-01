@@ -20,10 +20,7 @@ import cv2
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import mediapipe as mp
 import numpy as np
-from mediapipe.tasks import python
-from mediapipe.tasks.python import vision
 
 from balance_video import frame_labels, segments, smooth
 from run_sppb import analyze, score_5xsts, to_csv
@@ -78,32 +75,24 @@ def score_walk(sec):
 
 
 def walk_measure(video, x_from, x_to, dist_m=4.0):
-    """用髋部横向位移判过两条线的时刻。人横向穿画面时最稳。"""
-    base = python.BaseOptions(model_asset_path=str(MODEL))
-    opts = vision.PoseLandmarkerOptions(
-        base_options=base, running_mode=vision.RunningMode.VIDEO, num_poses=1,
-        min_pose_detection_confidence=0.5, min_tracking_confidence=0.5)
-    lm = vision.PoseLandmarker.create_from_options(opts)
+    """用髋部横向位移判过两条线的时刻，数据取自统一 CSV。"""
+    import csv as _csv
+
+    video = Path(video)
+    csv_path = to_csv(video)
 
     cap = cv2.VideoCapture(str(video))
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    rows = []
-    i = 0
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        h, w = frame.shape[:2]
-        res = lm.detect_for_video(
-            mp.Image(image_format=mp.ImageFormat.SRGB,
-                     data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)),
-            int(i * 1000 / fps))
-        if res.pose_landmarks:
-            p = res.pose_landmarks[0]
-            rows.append((i / fps, (p[23].x + p[24].x) / 2 * w))
-        i += 1
+    w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1920
     cap.release()
-    lm.close()
+
+    rows = []
+    for r in _csv.DictReader(open(csv_path, encoding="utf-8")):
+        try:
+            t = float(r["t"])
+            x = (float(r["p23_x"]) + float(r["p24_x"])) / 2 * w
+        except (KeyError, TypeError, ValueError):
+            continue
+        rows.append((t, x))
 
     if not rows:
         return None

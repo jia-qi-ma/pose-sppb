@@ -11,10 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 import cv2
-import mediapipe as mp
 import numpy as np
-from mediapipe.tasks import python
-from mediapipe.tasks.python import vision
 
 from balance_pose import classify, features
 
@@ -30,40 +27,40 @@ LABEL_CN = {
 
 
 def frame_labels(video):
-    base = python.BaseOptions(model_asset_path=str(MODEL))
-    opts = vision.PoseLandmarkerOptions(
-        base_options=base,
-        running_mode=vision.RunningMode.VIDEO,
-        num_poses=1,
-        min_pose_detection_confidence=0.5,
-        min_tracking_confidence=0.5,
-    )
-    lm = vision.PoseLandmarker.create_from_options(opts)
+    """从统一 CSV 读关键点，不再单独跑检测。
+
+    之前各模块各跑一遍，同一段视频能得出不同结论，这是必须消除的不确定性。
+    """
+    import csv as _csv
+
+    from run_sppb import to_csv
+
+    video = Path(video)
+    csv_path = to_csv(video)
 
     cap = cv2.VideoCapture(str(video))
+    w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1920
+    h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or 1080
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    out = []
-    i = 0
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        h, w = frame.shape[:2]
-        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        res = lm.detect_for_video(
-            mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(i * 1000 / fps)
-        )
-        t = i / fps
-        if res.pose_landmarks:
-            pts = [(p.x * w, p.y * h) for p in res.pose_landmarks[0]]
-            f = features(pts)
-            out.append((t, classify(f) if f else None))
-        else:
-            out.append((t, None))
-        i += 1
-
     cap.release()
-    lm.close()
+
+    out = []
+    for r in _csv.DictReader(open(csv_path, encoding="utf-8")):
+        try:
+            t = float(r["t"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        try:
+            pts = [(float(r[f"p{i}_x"]) * w, float(r[f"p{i}_y"]) * h) for i in range(33)]
+        except (KeyError, TypeError, ValueError):
+            out.append((t, None))
+            continue
+        if any(np.isnan(x) or np.isnan(y) for x, y in pts):
+            out.append((t, None))
+            continue
+        f = features(pts)
+        out.append((t, classify(f) if f else None))
+
     return out, fps
 
 
