@@ -53,7 +53,6 @@ def to_csv(video):
         print(f"复用已有数据: {csv.name}")
         return csv
 
-    out_mp4 = OUT_DIR / f"{video.stem}_pose.mp4"
     print(f"正在分析视频: {video.name}")
 
     # 直接在进程内跑，不能用 subprocess：
@@ -63,7 +62,8 @@ def to_csv(video):
 
     old_argv = sys.argv
     try:
-        sys.argv = ["analyze_video.py", str(video), "-o", str(out_mp4), "--csv", str(csv)]
+        # --no-video：临床出报告只要 CSV，写一份 1080p 骨架视频纯属浪费时间和磁盘
+        sys.argv = ["analyze_video.py", str(video), "--csv", str(csv), "--no-video"]
         analyze_main()
     except SystemExit:
         pass

@@ -20,7 +20,7 @@ from live_pose import MODEL_PATH, draw
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "snapshot.jpg"
 
-    base = python.BaseOptions(model_asset_path=MODEL_PATH)
+    base = python.BaseOptions(model_asset_path=str(MODEL_PATH))
     opts = vision.PoseLandmarkerOptions(
         base_options=base,
         running_mode=vision.RunningMode.VIDEO,

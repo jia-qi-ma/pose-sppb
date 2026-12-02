@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--csv", default=None)
     ap.add_argument("--max-frames", type=int, default=0, help="0 = 全部")
     ap.add_argument("--ids", action="store_true", help="视频里显示关键点编号")
+    ap.add_argument("--no-video", action="store_true", help="不写骨架视频（只出 CSV，快很多）")
     args = ap.parse_args()
 
     src = Path(args.video)
@@ -57,9 +58,8 @@ def main():
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     print(f"视频 {w}x{h} @ {fps:.2f}fps, 共 {total} 帧")
 
-    writer = cv2.VideoWriter(str(out_video), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
-
-    base = python.BaseOptions(model_asset_path=MODEL_PATH)
+    # 先建检测器：模型路径必须传字符串，Path 对象会在 to_ctypes 里报错
+    base = python.BaseOptions(model_asset_path=str(MODEL_PATH))
     opts = vision.PoseLandmarkerOptions(
         base_options=base,
         running_mode=vision.RunningMode.VIDEO,
@@ -68,6 +68,11 @@ def main():
         min_tracking_confidence=0.5,
     )
     landmarker = vision.PoseLandmarker.create_from_options(opts)
+
+    # 检测器建好后再开写入器，避免中途失败留下空视频文件
+    writer = None
+    if not args.no_video:
+        writer = cv2.VideoWriter(str(out_video), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
 
     header = ["frame", "t"]
     for i in range(33):
@@ -117,20 +122,23 @@ def main():
                         1.2, (0, 0, 255), 3)
 
         cw.writerow(row)
-        writer.write(frame)
+        if writer is not None:
+            writer.write(frame)
         idx += 1
 
         if idx % 100 == 0:
             print(f"  {idx} 帧, 检出 {hit}")
 
     cap.release()
-    writer.release()
+    if writer is not None:
+        writer.release()
     landmarker.close()
     f_csv.close()
 
     dt = time.monotonic() - t_start
     print(f"完成: {idx} 帧, 检出率 {hit / max(idx, 1) * 100:.1f}%, 耗时 {dt:.1f}s ({idx / dt:.1f} fps)")
-    print("骨架视频:", out_video)
+    if writer is not None:
+        print("骨架视频:", out_video)
     print("数据 CSV:", out_csv)
     return 0
 
