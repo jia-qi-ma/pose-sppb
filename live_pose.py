@@ -14,7 +14,7 @@ import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
-MODEL_PATH = r"D:/WORKBUDDYproject/pose-sppb/pose_landmarker_lite.task"
+from paths import MODEL as MODEL_PATH
 
 # 33 点骨架连线（官方拓扑，自己手写比调 drawing_utils 省事）
 CONNECTIONS = [

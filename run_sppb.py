@@ -55,11 +55,23 @@ def to_csv(video):
 
     out_mp4 = OUT_DIR / f"{video.stem}_pose.mp4"
     print(f"正在分析视频: {video.name}")
-    subprocess.run(
-        [sys.executable, str(ROOT / "analyze_video.py"), str(video),
-         "-o", str(out_mp4), "--csv", str(csv)],
-        check=True,
-    )
+
+    # 直接在进程内跑，不能用 subprocess：
+    # 打包成 exe 后 sys.executable 是 exe 自身，再起一次等于又开一个窗口，
+    # 那个实例不会执行分析，CSV 永远生成不出来。
+    from analyze_video import main as analyze_main
+
+    old_argv = sys.argv
+    try:
+        sys.argv = ["analyze_video.py", str(video), "-o", str(out_mp4), "--csv", str(csv)]
+        analyze_main()
+    except SystemExit:
+        pass
+    finally:
+        sys.argv = old_argv
+
+    if not csv.exists():
+        raise RuntimeError(f"关键点文件没有生成：{csv}")
     return csv
 
 
