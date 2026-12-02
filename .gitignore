@@ -30,3 +30,6 @@ build/
 
 dist_test/
 build_test/
+
+交付包/
+*.zip
