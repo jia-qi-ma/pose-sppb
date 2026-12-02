@@ -27,3 +27,6 @@ desktop.ini
 dist/
 build/
 *.spec
+
+dist_test/
+build_test/
