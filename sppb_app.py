@@ -319,8 +319,11 @@ class App:
             with contextlib.redirect_stdout(writer), contextlib.redirect_stderr(writer):
                 sppb_report.main()
             writer.flush()
-        except SystemExit:
-            pass
+        except SystemExit as e:
+            # 不能裸 pass：分析中途 raise SystemExit("原因") 时，
+            # 这句提示就是唯一的线索，吞掉就变成"点了没反应"。
+            if e.code not in (None, 0):
+                self.q.put(f"\n[中止] {e.code}\n")
         except Exception:
             self.q.put(traceback.format_exc())
         finally:

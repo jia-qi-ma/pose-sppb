@@ -1,6 +1,8 @@
 """自检脚本：验证打包后路径、模型加载、完整分析流程
 
-打成 console exe 运行，输出直接可见，不需要点界面。
+用法（命令行窗口直接可见，不需要点界面）：
+    SPPB自检.exe --balance 平衡.mp4
+    SPPB自检.exe --sts 起坐.mp4 --balance 平衡.mp4 --walk 步速.mp4 --walk-from 1775 --walk-to 151
 """
 import sys
 import traceback
@@ -27,16 +29,17 @@ def main():
     print("模型加载 OK")
 
     print("-" * 60)
-    video = sys.argv[1] if len(sys.argv) > 1 else None
-    if not video:
-        print("未提供测试视频，跳过分析")
+    args = sys.argv[1:]
+    if not any(a in args for a in ("--sts", "--balance", "--walk")):
+        print("未提供分析参数，跳过")
         return 0
 
-    print("跑完整报告流程:", video)
-    sys.argv = ["sppb_selftest", "--balance", video, "--tag", "selftest"]
+    print("跑完整报告流程:", " ".join(args))
+    sys.argv = ["sppb_selftest"] + args + ["--tag", "selftest"]
     import sppb_report
     rc = sppb_report.main()
     print("report rc =", rc)
+
     pdf = OUT_DIR / "sppb_report_selftest.pdf"
     print("PDF 存在:", pdf.exists(), pdf)
     return 0
@@ -49,5 +52,4 @@ if __name__ == "__main__":
         raise
     except Exception:
         traceback.print_exc()
-        input("\n出错了，按回车关闭…")
         raise SystemExit(1)

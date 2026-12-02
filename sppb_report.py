@@ -121,10 +121,11 @@ def walk_measure(video, x_from, x_to, dist_m=4.0):
     return t_to - t_from, dist_m / (t_to - t_from), t, xs, t_from, t_to
 
 
-def build_pdf(bal_detail, walk_detail, sts_detail, total, full, out_path, subject=""):
+def build_pdf(bal_detail, walk_detail, sts_detail, total, full, out_path, subject="", skipped=None):
     """生成 A4 单页报告，可打印、可存档"""
     from datetime import datetime
 
+    skipped = skipped or []
     fig = plt.figure(figsize=(8.27, 11.69))
     fig.patch.set_facecolor("white")
 
@@ -220,6 +221,10 @@ def build_pdf(bal_detail, walk_detail, sts_detail, total, full, out_path, subjec
             "动作规范性与测试安全性须由专业人员现场确认，不能作为诊断依据。")
     fig.text(0.5, 0.085, note, ha="center", fontsize=8, color="#718096", linespacing=1.6)
 
+    if skipped:
+        txt = "未计分项：" + "；".join(f"{k}（{v}）" for k, v in skipped)
+        fig.text(0.5, 0.135, txt, ha="center", fontsize=8.5, color="#c05621")
+
     fig.savefig(out_path, format="pdf")
     plt.close(fig)
     return out_path
@@ -246,54 +251,73 @@ def main():
     total = 0
     lines = []
     bal_detail = sts_detail = walk_detail = None
+    skipped = []
 
     # ---------- 平衡 ----------
     if args.balance:
         print(f"分析平衡视频: {Path(args.balance).name}")
-        raw, _ = frame_labels(Path(args.balance))
-        sm = smooth(raw)
-        segs = []
-        for s in segments(sm):
-            a, b = refine_bounds(raw, s)
-            segs.append([a, b, s[2]])
-        score, bal_detail = balance_score(segs)
-        total += score
+        try:
+            raw, _ = frame_labels(Path(args.balance))
+            sm = smooth(raw)
+            segs = []
+            for s in segments(sm):
+                a, b = refine_bounds(raw, s)
+                segs.append([a, b, s[2]])
+            score, bal_detail = balance_score(segs)
+            total += score
 
-        lines.append("平衡项")
-        for name, dur, sc, full in bal_detail:
-            lines.append(f"  {name:<6}{dur:>6.1f}s   {sc}/{full} 分")
-        lines.append(f"  小计      {score}/4 分")
+            lines.append("平衡项")
+            for name, dur, sc, full in bal_detail:
+                lines.append(f"  {name:<6}{dur:>6.1f}s   {sc}/{full} 分")
+            lines.append(f"  小计      {score}/4 分")
+        except (SystemExit, Exception) as e:
+            msg = str(e) or type(e).__name__
+            print(f"  平衡项无法评分: {msg}")
+            lines += ["平衡项", f"  无法评分：{msg}"]
+            skipped.append(("平衡", msg))
 
     # ---------- 步速 ----------
     if args.walk:
         print(f"分析步速视频: {Path(args.walk).name}")
-        res = walk_measure(args.walk, args.walk_from, args.walk_to)
         lines.append("")
         lines.append("4 米步速")
-        if res is None:
-            lines.append("  未能判定起止，检查起止线坐标")
-        else:
-            dur, speed, t, xs, tf, tt = res
-            sc = score_walk(dur)
-            total += sc
-            walk_detail = (t, xs, tf, tt, dur, speed, args.walk_from, args.walk_to)
-            lines.append(f"  用时      {dur:>6.2f}s   速度 {speed:.2f} m/s")
-            lines.append(f"  小计      {sc}/4 分")
+        try:
+            res = walk_measure(args.walk, args.walk_from, args.walk_to)
+            if res is None:
+                lines.append("  未能判定起止，检查起止线坐标")
+            else:
+                dur, speed, t, xs, tf, tt = res
+                sc = score_walk(dur)
+                total += sc
+                walk_detail = (t, xs, tf, tt, dur, speed, args.walk_from, args.walk_to)
+                lines.append(f"  用时      {dur:>6.2f}s   速度 {speed:.2f} m/s")
+                lines.append(f"  小计      {sc}/4 分")
+        except (SystemExit, Exception) as e:
+            msg = str(e) or type(e).__name__
+            print(f"  步速无法评分: {msg}")
+            lines.append(f"  无法评分：{msg}")
+            skipped.append(("步速", msg))
 
     # ---------- 起坐 ----------
     if args.sts:
         print(f"分析起坐视频: {Path(args.sts).name}")
-        csv = to_csv(Path(args.sts))
-        t, y, frames = analyze(csv)
-        dur = t[frames[4]] - t[frames[0]]
-        sc = score_5xsts(dur)
-        total += sc
-        sts_detail = (t, y, frames, dur, sc)
-
         lines.append("")
         lines.append("5 次起坐")
-        lines.append("  各次站直  " + "  ".join(f"{t[f]:.2f}s" for f in frames))
-        lines.append(f"  总时长    {dur:>6.2f}s   {sc}/4 分")
+        try:
+            csv = to_csv(Path(args.sts))
+            t, y, frames = analyze(csv)
+            dur = t[frames[4]] - t[frames[0]]
+            sc = score_5xsts(dur)
+            total += sc
+            sts_detail = (t, y, frames, dur, sc)
+
+            lines.append("  各次站直  " + "  ".join(f"{t[f]:.2f}s" for f in frames))
+            lines.append(f"  总时长    {dur:>6.2f}s   {sc}/4 分")
+        except (SystemExit, Exception) as e:
+            msg = str(e) or type(e).__name__
+            print(f"  起坐无法评分: {msg}")
+            lines.append(f"  无法评分：{msg}")
+            skipped.append(("起坐", msg))
 
     # ---------- 汇总 ----------
     n_items = sum(1 for v in (bal_detail, walk_detail, sts_detail) if v)
@@ -362,7 +386,7 @@ def main():
     print(f"\n报告图: {out}")
 
     pdf_out = OUT_DIR / f"sppb_report_{tag}.pdf"
-    build_pdf(bal_detail, walk_detail, sts_detail, total, full, pdf_out, args.subject)
+    build_pdf(bal_detail, walk_detail, sts_detail, total, full, pdf_out, args.subject, skipped)
     print(f"报告 PDF: {pdf_out}")
     return 0
 
