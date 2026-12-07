@@ -43,6 +43,13 @@ def frame_labels(video):
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     cap.release()
 
+    return frame_labels_from_rows(csv_path, w, h, fps)
+
+
+def frame_labels_from_rows(csv_path, w, h, fps):
+    """frame_labels 的纯数据版本：CSV + 帧尺寸已经给定，不碰 OpenCV。"""
+    import csv as _csv
+
     out = []
     for r in _csv.DictReader(open(csv_path, encoding="utf-8")):
         try:

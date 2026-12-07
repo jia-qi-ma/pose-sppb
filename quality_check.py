@@ -48,6 +48,18 @@ def collect(video):
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     cap.release()
 
+    return collect_from_rows(csv_path, w, h, fps)
+
+
+def collect_from_rows(csv_path, w, h, fps, fps_reported=None):
+    """collect() 的纯数据版本：只吃 CSV 行 + 已有帧尺寸/帧率。
+
+    原 collect() 里除了读 CSV，只额外拿了 w/h/fps 三个量，
+    这里把它们显式传进来，方便没有视频文件时（或安卓端）复用同一份统计。
+    fps_reported 给 None 时，返回值里的 fps 就是传进来的 fps。
+    """
+    csv_path = Path(csv_path)
+    fps = fps if fps_reported is None else fps_reported
     rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
 
     def num(r, key):

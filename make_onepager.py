@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
 ROOT = Path(__file__).resolve().parent
-OUT = ROOT / "samples" / "交付说明.pdf"
+OUT = ROOT / "samples" / "功能介绍.pdf"
 
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei"]
 plt.rcParams["axes.unicode_minus"] = False
@@ -23,8 +23,8 @@ ACCENT = "#2c5282"
 
 # (类型, 文本)
 BLOCKS = [
-    ("h1", "SPPB 简易体能评估工具 · 交付说明"),
-    ("sub", "张智博　｜　2026 年 12 月 2 日　｜　单人单机离线运行"),
+    ("h1", "SPPB 简易体能评估 · 功能介绍"),
+    ("sub", "张智博　｜　2026 年 12 月 2 日　｜　配合演示视频查看"),
 
     ("h2", "一、这是什么"),
     ("body", "用一部手机拍三段视频（5 次起坐、三种平衡站姿、4 米步行），程序自动给出 SPPB 三项分数，"
@@ -121,7 +121,7 @@ def main():
                          boxstyle="round,pad=0.008", linewidth=0.8,
                          edgecolor="#e2e8f0", facecolor="#f7fafc")
     ax.add_patch(box)
-    ax.text(0.5, 0.061, "程序文件夹内附「使用说明.md」，含完整拍摄细则与常见问题；示例报告见附带的 PDF。",
+    ax.text(0.5, 0.061, "本说明与演示视频配套；示例报告见附件。如需程序本体，可另行提供。",
             ha="center", fontsize=8.5, color=GREY)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)

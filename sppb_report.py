@@ -13,6 +13,7 @@
     起坐  <=11.19s=4分，11.2-13.69s=3分，13.7-16.69s=2分，>=16.7s=1分，满分 4
 """
 import argparse
+import csv as _csv
 import sys
 from pathlib import Path
 
@@ -75,8 +76,6 @@ def score_walk(sec):
 
 def walk_measure(video, x_from, x_to, dist_m=4.0):
     """用髋部横向位移判过两条线的时刻，数据取自统一 CSV。"""
-    import csv as _csv
-
     video = Path(video)
     csv_path = to_csv(video)
 
@@ -84,6 +83,11 @@ def walk_measure(video, x_from, x_to, dist_m=4.0):
     w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or 1920
     cap.release()
 
+    return walk_measure_from_rows(csv_path, w, x_from, x_to, dist_m)
+
+
+def walk_measure_from_rows(csv_path, w, x_from, x_to, dist_m=4.0):
+    """walk_measure 的纯数据版本：CSV 行 + 图像宽度已经给定，不碰 OpenCV。"""
     rows = []
     for r in _csv.DictReader(open(csv_path, encoding="utf-8")):
         try:
