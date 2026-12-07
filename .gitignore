@@ -33,3 +33,5 @@ build_test/
 
 交付包/
 *.zip
+
+_diag/
