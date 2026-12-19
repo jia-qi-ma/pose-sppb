@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  测试二：平衡三姿势。24dp 线性图标。
+  含义：两只脚前后错开站立（半足距示意）+ 一条平衡基准线。
+  用于首页卡片角标 / 历史列表 / 报告打印页眉。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M3.2,20.4h17.6" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M8.6,8.2h3.6a2.4,2.4 0 0,1 0,4.8h-3.6a2.4,2.4 0 0,1 0,-4.8z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M11.8,12.6h3.6a2.4,2.4 0 0,1 0,4.8h-3.6a2.4,2.4 0 0,1 0,-4.8z"
+        android:fillAlpha="0.55" />
+</vector>

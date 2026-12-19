@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 与 ui/theme/Color.kt 的 LightColors 保持一致（启动窗口背景 / 系统栏用） -->
+<resources>
+    <color name="sppb_bg_light">#FFF5F7F6</color>
+    <color name="sppb_bg_dark">#FF0E1513</color>
+    <color name="sppb_primary">#FF0F6B4F</color>
+    <color name="sppb_ic_launcher_background">#FF0F6B4F</color>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  说明卡底板（矢量九宫格）。用途：如果后续要给说明卡加「边缘强调」或
+  在 XML 布局 / 通知 / 引导浮层里复用时作为背景。
+  逻辑尺寸：宽 100dp，高 100dp；圆角 20dp（与 Radius.Card 一致）。
+  说明：卡片本身在 Compose 里由 SppbCard 画；这个 drawable 只给非 Compose 场景兜底。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#FFFFFFFF" />
+    <corners android:radius="20dp" />
+    <stroke android:width="1dp" android:color="#FFC8D2CE" />
+</shape>

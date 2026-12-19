@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  应用图标前景（自适应图标，108dp 画布，安全区 = 中心 66dp 圆）。
+  图形语义：一个「立姿小人」+ 身后的取景框四角 + 底部一条地面线，
+  对应「用相机拍下站立动作」这件事，不放任何量表/医疗符号。
+  坐标全部落在安全区（18..90）内，圆形/方形/圆角方形蒙版下都不会被切。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 取景框四角 -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:pathData="M30,40 L30,30 L40,30"
+        android:strokeAlpha="0.9" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:pathData="M68,30 L78,30 L78,40"
+        android:strokeAlpha="0.9" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:pathData="M30,68 L30,78 L40,78"
+        android:strokeAlpha="0.9" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:pathData="M68,78 L78,78 L78,68"
+        android:strokeAlpha="0.9" />
+
+    <!-- 立姿小人：头 -->
+    <path
+        android:fillColor="#FFEAF6F1"
+        android:pathData="M54,34 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+
+    <!-- 躯干 + 手臂（双臂略微外展，读作「站立」） -->
+    <path
+        android:strokeColor="#FFEAF6F1"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,44 L54,60" />
+    <path
+        android:strokeColor="#FFEAF6F1"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,48 L44,56" />
+    <path
+        android:strokeColor="#FFEAF6F1"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,48 L64,56" />
+
+    <!-- 双腿 -->
+    <path
+        android:strokeColor="#FFEAF6F1"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,60 L49,72" />
+    <path
+        android:strokeColor="#FFEAF6F1"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,60 L59,72" />
+
+    <!-- 地面线（两条，呼应步速标线） -->
+    <path
+        android:strokeColor="#FF8FE6C4"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M40,76.5 L68,76.5" />
+    <path
+        android:strokeColor="#FF8FE6C4"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M40,81 L68,81"
+        android:strokeAlpha="0.55" />
+</vector>

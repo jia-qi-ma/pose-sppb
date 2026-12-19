@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose 负责实际主题；这里只保证启动那一瞬间的背景色不刺眼 -->
+    <style name="Theme.SppbAssistant" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sppb_bg_light</item>
+        <item name="android:statusBarColor">@color/sppb_bg_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  测试一：5 次起坐。[ic_test_sts] 24dp 线性图标。
+  含义：正面机位 + 人从椅子站起。用于首页卡片角标 / 历史列表 / 报告打印页眉。
+  与 SppbIcons.sts() 同源，XML 版供非 Compose 场景（通知、打印页脚、分享缩略图）使用。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M12,2.6a2.1,2.1 0 1,0 0,4.2a2.1,2.1 0 0,0 0,-4.2z" />
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,7.4v5.2M12,8.6l-3.1,2.4M12,8.6l3.1,2.4M12,12.6l-2.6,4.6M12,12.6l2.6,4.6" />
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5.4,19.6v-3.2M5.4,19.6h3.2M5.4,19.6v0.1M18.6,19.6v-3.2M18.6,19.6h-3.2" />
+</vector>

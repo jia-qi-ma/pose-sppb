@@ -35,3 +35,13 @@ build_test/
 *.zip
 
 _diag/
+
+# Local validation files and operator data
+scripts/_baseline/
+android/docs/screenshots/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.jsonl
+*.mat

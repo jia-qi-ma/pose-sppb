@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  测试三：4 米步速。24dp 线性图标。
+  含义：地面两条竖线（起点/终点）+ 中间双向箭头（4 米）。
+  用于首页卡片角标 / 历史列表 / 报告打印页眉。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M4.6,5.4v13.2M19.4,5.4v13.2" />
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M7.6,12h8.8M7.6,12l2.1,-2.1M7.6,12l2.1,2.1M16.4,12l-2.1,-2.1M16.4,12l-2.1,2.1" />
+</vector>

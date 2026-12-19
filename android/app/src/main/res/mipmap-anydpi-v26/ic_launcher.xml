@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  自适应图标（Android 8.0+，minSdk 26 起生效）。
+  前景 = res/drawable/ic_launcher_foreground.xml，背景 = 纯品牌深绿，
+  不加 monochrome（当前没有随主题着色的需求，避免部分机型裁切异常）。
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/sppb_ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>

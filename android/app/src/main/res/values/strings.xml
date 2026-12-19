@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SPPB 评估助手</string>
+    <string name="disclaimer_short">本工具只做辅助评估，不构成医学诊断</string>
+    <string name="disclaimer_full">本工具只做辅助评估，不能替代治疗师判断，也不作为诊断依据。分数由肢体位置自动计算，动作是否标准仍需人工复核。</string>
+</resources>

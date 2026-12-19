@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  旧式启动图标兜底（API 26 以下理论上用不到，minSdk=26；
+  但部分启动器在 adaptive-icon 解析失败时会回退到这里）。
+  尺寸建议：按 48dp 逻辑尺寸渲染，矢量可任意缩放。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/sppb_ic_launcher_background" />
+    <item
+        android:drawable="@drawable/ic_launcher_foreground"
+        android:gravity="center"
+        android:width="108dp"
+        android:height="108dp" />
+</layer-list>

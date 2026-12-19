@@ -1,0 +1,71 @@
+{
+  "balance": {
+    "score": 1,
+    "total_possible": 4,
+    "detail": [
+      {
+        "pose": "feet-together",
+        "pose_cn": "并排",
+        "hold_seconds": 10,
+        "score": 1,
+        "note": "保持 10 秒"
+      },
+      {
+        "pose": "semi-tandem",
+        "pose_cn": "半足距",
+        "hold_seconds": 6,
+        "score": 0,
+        "note": "保持 6 秒"
+      },
+      {
+        "pose": "tandem",
+        "pose_cn": "全足距",
+        "hold_seconds": 2,
+        "score": 0,
+        "note": "保持 2 秒"
+      }
+    ]
+  },
+  "sts": {
+    "rep_times": [
+      2.0,
+      4.5,
+      7.0,
+      9.5,
+      12.0
+    ],
+    "total_seconds": 10.0,
+    "score": 4,
+    "stand_count": 5
+  },
+  "walk": {
+    "duration": 4.0,
+    "speed": 1.0,
+    "score": 4,
+    "t_from": 1,
+    "t_to": 5,
+    "lines": {
+      "x_from": 900,
+      "x_to": 100,
+      "dist_m": 4
+    }
+  },
+  "quality_sts": {
+    "kind": "sts",
+    "level": "示例",
+    "ok": true,
+    "issues": []
+  },
+  "quality_balance": {
+    "kind": "balance",
+    "level": "示例",
+    "ok": true,
+    "issues": []
+  },
+  "quality_walk": {
+    "kind": "walk",
+    "level": "示例",
+    "ok": true,
+    "issues": []
+  }
+}

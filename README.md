@@ -2,7 +2,13 @@
 
 用普通单目摄像头评估老年人 SPPB（简易体能状况量表）三项：平衡、4 米步速、5 次起坐。
 
-技术路线：PC + Python + MediaPipe + 普通摄像头。不训练模型，不用深度相机。
+项目含 PC 和 Android 两种运行方式，均使用普通摄像头和 MediaPipe。Android 0.2.0 支持通用低配模式和按采集时间分析。
+
+- [Android 构建及模型准备](android/README.md)
+- [手机操作说明](android/docs/SUMMARY.md)
+- [帧率测试、老年人公开数据验证及使用限制](android/docs/ADAPTIVE.md)
+
+以下为 PC 端使用说明。Android 新评估使用单独的时间自适应入口，原 PC 计分入口仍可用于历史对照。
 
 ---
 
