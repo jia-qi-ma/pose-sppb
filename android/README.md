@@ -1,8 +1,10 @@
-# SPPB 评估助手 · Android 0.2.0
+# SPPB 评估助手 · Android 0.3.0
 
-[手机操作](docs/SUMMARY.md) · [设备适配、评分说明和验证限制](docs/ADAPTIVE.md)
+[手机操作](docs/SUMMARY.md) · [0.3.0 起坐计时与分组验证](docs/CHAIR.md) · [设备适配、评分说明和验证限制](docs/ADAPTIVE.md)
 
 该应用用于辅助记录三项动作。自动计时和分数需人工复核。公开数据上的计分一致性有限，请勿将本项目作为已验证的医疗测量程序。
+
+起坐新记录通过 `sppb_core/chair.py` 从首次起身计到第 5 次站直。旧记录保留原始计时和分数。请按实际动作与人工计时复核，尤其注意借力和中断。
 
 ## 1. 当前状态
 
@@ -108,7 +110,7 @@ Set-Location ..
 
 | 用途 | 参数及输出 |
 |---|---|
-| ARM64 手机 | `:app:assembleLocalTest -PsppbArm64Only=true`，文件 `android/app/build/outputs/apk/localTest/app-localTest.apk`，包名 `com.sppb.assistant.trial`，版本代码 4 |
+| ARM64 手机 | `:app:assembleLocalTest -PsppbArm64Only=true`，文件 `android/app/build/outputs/apk/localTest/app-localTest.apk`，包名 `com.sppb.assistant.trial`，版本代码 5 |
 | 开发 | `:app:assembleDebug`，默认含 arm64-v8a 和 x86_64，包名 `com.sppb.assistant` |
 | 隔离测试 | 调试命令追加 `-PsppbIsolatedTest=true`，包名 `com.sppb.assistant.verify`，与普通 debug 共用输出路径 |
 
@@ -116,7 +118,7 @@ Set-Location ..
 
 ## 5. 验证
 
-无需私有数据即可运行合成轨迹、时间戳、预览限速、标线及数据契约测试。涉及本机视频的测试在缺少对应文件时跳过。私有对照文件齐全时先运行 Kotlin 测试，生成的采集格式文件供 Python 测试复算。旧 PC 基线脚本需要本地 `samples/` 与 PC 项目的依赖。公开起坐数据的独立验证方法见 [ADAPTIVE.md](docs/ADAPTIVE.md)。
+无需私有数据即可运行合成轨迹、时间戳、预览限速、标线及数据契约测试。涉及本机视频的测试在缺少对应文件时跳过。私有对照文件齐全时先运行 Kotlin 测试，生成的采集格式文件供 Python 测试复算。旧 PC 基线脚本需要本地 `samples/` 与 PC 项目的依赖。公开起坐数据的复现方法见 [CHAIR.md](docs/CHAIR.md)。
 
 ## 6. 数据位置与限制
 

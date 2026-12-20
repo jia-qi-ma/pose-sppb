@@ -104,6 +104,9 @@ data class StabilityDto(
 // 三项 detail（字段与各自 as_dict() 一致）
 // ---------------------------------------------------------------------------
 data class StsDetailDto(
+    val timing: String? = null,
+    val onset: Double? = null,
+    val upright: Double? = null,
     val totalSeconds: Double? = null,
     val score: Int? = null,
     val standCount: Int? = null,
@@ -112,6 +115,9 @@ data class StsDetailDto(
     val repSeconds: List<Double> = emptyList(),
     val fps: Double? = null,
 )
+
+val StsDetailDto.fromFirstRise: Boolean
+    get() = timing == "rise-to-upright-v1"
 
 data class BalancePoseDto(
     val pose: String,

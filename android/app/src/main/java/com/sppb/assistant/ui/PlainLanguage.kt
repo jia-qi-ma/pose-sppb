@@ -7,6 +7,7 @@ import com.sppb.assistant.data.ITEM_WALK
 import com.sppb.assistant.data.QualityDto
 import com.sppb.assistant.data.SppbReportDto
 import com.sppb.assistant.data.StsDetailDto
+import com.sppb.assistant.data.fromFirstRise
 import com.sppb.assistant.data.WalkDetailDto
 
 /**
@@ -31,10 +32,10 @@ object PlainLanguage {
     // 区间文字（与 sppb_core 的 score_band 一致）
     // -----------------------------------------------------------------------
     fun stsBand(score: Int?): String = when (score) {
-        4 -> "站直间隔合计较短"
-        3 -> "站直间隔合计偏短"
-        2 -> "站直间隔合计偏长"
-        1 -> "站直间隔合计较长"
+        4 -> "起坐计时较短"
+        3 -> "起坐计时偏短"
+        2 -> "起坐计时偏长"
+        1 -> "起坐计时较长"
         else -> "本次未计分"
     }
 
@@ -84,11 +85,15 @@ object PlainLanguage {
         val sec = d.totalSeconds
         val out = ArrayList<MetricLine>()
         out += MetricLine(
-            "首次至第 5 次站直",
+            if (d.fromFirstRise) "5 次起坐用时" else "首次至第 5 次站直（旧）",
             if (sec != null) fmt1(sec) + " 秒" else "—",
             Tone.NEUTRAL,
             fmt1(sec ?: 0.0) + "s",
         )
+        if (d.fromFirstRise && d.onset != null && d.upright != null) {
+            out += MetricLine("首次起身时刻", fmt2(d.onset) + " 秒", Tone.NEUTRAL)
+            out += MetricLine("第 5 次站直时刻", fmt2(d.upright) + " 秒", Tone.NEUTRAL)
+        }
         out += MetricLine("完成次数", "${d.standCount ?: 0} 次站直", Tone.NEUTRAL)
         if (d.repSeconds.isNotEmpty()) {
             out += MetricLine(
@@ -195,6 +200,7 @@ object PlainLanguage {
 
     private fun explainError(err: String?): String = when {
         err == null -> "这一段没有算出结果。"
+        err.startsWith("动作待复核") || err.startsWith("画面不足") -> err
         err.contains("坐姿") -> "这段起坐视频里，程序没有找到「人确实坐在椅子上」的时刻。"
         err.contains("标线") -> "这段视频里，程序没看到人从一条线走到另一条线。"
         err.contains("姿势") || err.contains("姿态") -> "这段平衡视频里，有三种站立姿势没有分清楚。"
@@ -206,7 +212,9 @@ object PlainLanguage {
 
     private fun adviceFor(item: String, err: String?): String = when {
         err?.contains("未测") == true -> "需要的话可以补测这一项，再合并成一份完整结果。"
-        item == ITEM_STS -> "多半是没坐到底或只做了半蹲。坐实到椅面再起立，重拍一段。"
+        item == ITEM_STS && err?.startsWith("动作待复核") == true ->
+            "请由评估人员核对动作、借力及中止原因。本项未计分。"
+        item == ITEM_STS -> "请确认全身和椅子入镜，肩、髋、膝和双脚清晰可见。"
         item == ITEM_BALANCE -> "换姿势时停稳一些，每个姿势保持 10 秒，脚不要挪动。"
         item == ITEM_WALK -> "检查地面两条线是否在画面里，人是否从一条线走到另一条线。"
         else -> "建议重拍一段。"

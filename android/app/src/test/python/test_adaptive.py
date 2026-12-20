@@ -121,12 +121,20 @@ class AdaptiveTest(unittest.TestCase):
         for folder in folders:
             if not (folder / "sts.jsonl").is_file():
                 self.skipTest("Private fixtures not present")
-            for kind, expected in [("walk", 4), ("balance", 2), ("sts", 4)]:
+            # The legacy fixture takes about 11.43 s from first rise to last upright,
+            # crossing the existing 11.19 s boundary. The other clips remain under it.
+            expected_sts = 3 if folder.name == "jsonl" else 4
+            for kind, expected in [("walk", 4), ("balance", 2), ("sts", expected_sts)]:
                 data, w, h, fps = bridge.load_frames(folder/(kind+".jsonl"))
                 lines = bridge._walk_lines(kind, data, w, 4)
                 for step in (1, 2, 3):
                     for phase in range(step):
                         r, q = bridge._analyze_one(kind, data[phase::step], w, h, lines, calibrated=False)
                         self.assertEqual(r.score, expected, (kind, step, phase))
+                        if kind == "sts":
+                            self.assertAlmostEqual(r.total_seconds, r.rep_times[4] - r.onset, places=3)
+                            self.assertGreater(r.rep_times[0], r.onset)
+                            if folder.name == "jsonl":
+                                self.assertAlmostEqual(r.total_seconds, 11.43, delta=.12)
                         if kind == "walk":
                             self.assertAlmostEqual(r.duration, 3.062, delta=.11)

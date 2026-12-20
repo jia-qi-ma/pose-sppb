@@ -136,6 +136,9 @@ object SppbJson {
         // 第一次站直的时刻包含开拍后的准备时间，不是一次动作的耗时。
         val repSeconds = repTimes.zipWithNext { a, b -> b - a }
         return StsDetailDto(
+            timing = o.optString("timing").takeIf { it.isNotBlank() },
+            onset = o.optDoubleOrNull("onset"),
+            upright = o.optDoubleOrNull("upright"),
             totalSeconds = o.optDoubleOrNull("total_seconds"),
             score = o.optIntOrNull("score"),
             standCount = o.optIntOrNull("stand_count"),

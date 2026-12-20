@@ -34,9 +34,12 @@
       9.5,
       12.0
     ],
-    "total_seconds": 10.0,
+    "total_seconds": 11.0,
     "score": 4,
-    "stand_count": 5
+    "stand_count": 5,
+    "timing": "rise-to-upright-v1",
+    "onset": 1.0,
+    "upright": 12.0
   },
   "walk": {
     "duration": 4.0,

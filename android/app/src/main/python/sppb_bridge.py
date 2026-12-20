@@ -35,9 +35,9 @@ from typing import Any, Iterable, Sequence
 
 # sppb_core 在 src/main/python/ 下与本源文件同级，sys.path 已包含该目录
 from sppb_core import adaptive as A
+from sppb_core import chair
 from sppb_core import constants as C
 from sppb_core import quality as Q
-from sppb_core import sts as S
 from sppb_core import summary as SUM
 from sppb_core import walk as W
 from sppb_core.framesource import PoseFrame
@@ -199,8 +199,7 @@ def _analyze_one(kind, frames, w, h, lines, *, calibrated):
     if fps < A.WARN_FPS:
         issues.append(f"采集帧率较低（{fps:.1f} 帧/秒），请复核计时和动作完整性")
     if kind == ITEM_STS:
-        result = A.chair_series(*S.hip_series_from_frames(frames))
-        issues.append("起坐按首次至第 5 次站直的间隔估算，请核对起身次数和人工计时")
+        result = chair.analyze_frames(frames)
     elif kind == ITEM_BALANCE:
         result = A.balance_frames(frames, w, h)
     else:
@@ -211,7 +210,9 @@ def _analyze_one(kind, frames, w, h, lines, *, calibrated):
     if any(b - a > A.MAX_GAP for a, b in zip(valid_times, valid_times[1:])):
         issues.append("人体检出曾中断超过 0.5 秒，已分段分析，请核对是否完整")
     metrics = Q.collect_from_frames(frames, w, h, fps)
-    quality = Q.judge(metrics, kind, observed_stands=result.stand_count if kind == ITEM_STS else None)
+    quality = Q.judge(metrics, kind,
+                      observed_stands=result.stand_count if kind == ITEM_STS else None,
+                      observed_height=result.height if kind == ITEM_STS else None)
     if issues:
         quality.issues.extend(issues)
         if quality.level == Q.PASS:
@@ -319,6 +320,9 @@ def analyze(
             )
 
         notes = _walk_note(ITEM_WALK in results, walk_calibrated, walk_dist_m)
+        if ITEM_STS in results:
+            notes.append("起坐按首次起身至第 5 次站直估时。请人工确认动作是否完整、有无借力及实际用时。")
+            meta["items"][ITEM_STS]["timing"] = chair.TIMING
         notes.append("按原始时间戳分析。采集帧率中位估计（帧/秒）：" + "、".join(
             f"{SUM.ITEM_CN[k]} {fps:.1f}" for k, fps in meta["fps"].items()) + "。")
         report = SUM.build_report(
@@ -444,7 +448,7 @@ def version() -> str:
             "python": sys.version.split()[0],
             "core": getattr(__import__("sppb_core"), "__version__", "unknown"),
             "implemented": [
-                "adaptive.chair_series",
+                "chair.analyze_frames",
                 "adaptive.balance_frames",
                 "adaptive.gait",
                 "quality.collect_from_frames",

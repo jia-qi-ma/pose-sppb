@@ -28,6 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.sppb.assistant.data.ITEM_CN_SHORT
+import com.sppb.assistant.data.ITEM_STS
+import com.sppb.assistant.data.AssessmentRecord
+import com.sppb.assistant.data.SppbJson
 import com.sppb.assistant.ui.AssessmentViewModel
 import com.sppb.assistant.ui.PlainLanguage
 import com.sppb.assistant.ui.common.DisclaimerFooter
@@ -117,6 +120,11 @@ internal fun trendRecords(records: List<com.sppb.assistant.data.AssessmentRecord
     return records.filter { it.subjectCode == latest.subjectCode }.sortedBy { it.savedAtMs }
 }
 
+internal fun chairTiming(record: AssessmentRecord): String? {
+    val outcome = record.report.item(ITEM_STS)?.takeIf { it.scored } ?: return null
+    return SppbJson.parseSts(outcome.detailRaw).timing ?: "legacy"
+}
+
 private val COLOR_STS = androidx.compose.ui.graphics.Color(0xFF0F6B4F)
 private val COLOR_BAL = androidx.compose.ui.graphics.Color(0xFF2F6FB5)
 private val COLOR_WLK = androidx.compose.ui.graphics.Color(0xFFB26A00)
@@ -129,6 +137,7 @@ private fun laneOffset(index: Int, count: Int, step: Float): Float =
 private fun TrendChart(records: List<com.sppb.assistant.data.AssessmentRecord>) {
     // 只画最近 10 次，避免点挤在一起
     val shown = records.takeLast(10)
+    val chairTimings = remember(shown) { shown.map(::chairTiming) }
     val series = listOf(
         Triple("sts", ITEM_CN_SHORT["sts"] ?: "起坐", COLOR_STS),
         Triple("balance", ITEM_CN_SHORT["balance"] ?: "平衡", COLOR_BAL),
@@ -137,6 +146,10 @@ private fun TrendChart(records: List<com.sppb.assistant.data.AssessmentRecord>) 
 
     SppbCard {
         Column(verticalArrangement = Arrangement.spacedBy(Space.M)) {
+            if (chairTimings.filterNotNull().distinct().size > 1) {
+                Text("起坐计时方式有变化，新旧记录之间不连线。", style = TypeTokens.Caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             // 图例
             Row(horizontalArrangement = Arrangement.spacedBy(Space.L)) {
                 series.forEach { (_, label, color) ->
@@ -224,6 +237,9 @@ private fun TrendChart(records: List<com.sppb.assistant.data.AssessmentRecord>) 
                     for (i in 1 until shown.size) {
                         val segments = visibleSeries.mapIndexedNotNull { index, (item, _, color) ->
                             fun scoreAt(n: Int) = shown[n].report.item(item)?.takeIf { it.scored }?.score?.coerceIn(0, 4)
+                            if (item == ITEM_STS && chairTimings[i-1] != chairTimings[i]) {
+                                return@mapIndexedNotNull null
+                            }
                             val from = scoreAt(i - 1) ?: return@mapIndexedNotNull null
                             val to = scoreAt(i) ?: return@mapIndexedNotNull null
                             val dx = laneOffset(index, seriesPointCount, laneStep)

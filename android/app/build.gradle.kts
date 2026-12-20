@@ -14,8 +14,8 @@ android {
         applicationId = "com.sppb.assistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.0"
+        versionCode = 5
+        versionName = "0.3.0"
 
         // Chaquopy 只读取 defaultConfig 的 ABI。手机单架构构建加 -PsppbArm64Only=true。
         // MediaPipe 0.10.35 的原生库随 tasks-core 分发，两种 ABI 均包含检测库。

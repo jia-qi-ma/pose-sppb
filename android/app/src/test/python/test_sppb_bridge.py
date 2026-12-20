@@ -93,8 +93,14 @@ class BridgeTest(unittest.TestCase):
             res = json.loads(bridge.analyze(json.dumps(paths), "test"))
             self.assertTrue(res["ok"], res)
             report = res["report"]
-            self.assertEqual((report["total"], report["full"]), (10, 12))
-            self.assertEqual([report["items_by_kind"][k]["score"] for k in paths], [4, 2, 4])
+            # The first rising movement now counts. This fixture crosses 11.19 s.
+            detail = report["items_by_kind"]["sts"]["detail"]
+            self.assertEqual(detail["timing"], "rise-to-upright-v1")
+            self.assertAlmostEqual(detail["onset"], 5.698, delta=.04)
+            self.assertAlmostEqual(detail["upright"], 17.128, delta=.04)
+            self.assertAlmostEqual(detail["total_seconds"], 11.43, delta=.05)
+            self.assertEqual((report["total"], report["full"]), (9, 12))
+            self.assertEqual([report["items_by_kind"][k]["score"] for k in paths], [3, 2, 4])
             self.assertEqual([res["meta"]["items"][k]["frames"] for k in paths], [775, 1110, 433])
             outputs.append((report["items"], report["quality"], res["meta"]))
         self.assertEqual(outputs[0], outputs[1])

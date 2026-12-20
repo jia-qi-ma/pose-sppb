@@ -170,7 +170,8 @@ def collect_from_frames(frames, w: int, h: int, fps: float) -> QualityMetrics:
 # ---------------------------------------------------------------------------
 # 2. 判定
 # ---------------------------------------------------------------------------
-def judge(m: QualityMetrics, kind: str, *, observed_stands: int | None = None) -> QualityResult:
+def judge(m: QualityMetrics, kind: str, *, observed_stands: int | None = None,
+          observed_height: float | None = None) -> QualityResult:
     """返回 (等级, 问题列表)。出处 quality_check.py:115-173。"""
     fatal: list[str] = []
     warn: list[str] = []
@@ -200,7 +201,11 @@ def judge(m: QualityMetrics, kind: str, *, observed_stands: int | None = None) -
     if kind == "sts":
         if len(m.hip_y) > C.STS_QLTY_MIN_FRAMES:
             span = signals.pctl_span(m.hip_y)
-            if span < C.STS_HIP_SPAN_MIN:
+            if observed_height is not None:
+                from .chair import REFERENCE_HEIGHT
+                if span * REFERENCE_HEIGHT / observed_height < C.STS_HIP_SPAN_MIN:
+                    warn.append("相对身高的髋部位移较小，请人工核对是否完整站直和坐下")
+            elif span < C.STS_HIP_SPAN_MIN:
                 fatal.append(f"髋部高度只变化了 {span:.3f}，没有真正坐下再站起")
             try:
                 # The adaptive path already checked five complete transitions.

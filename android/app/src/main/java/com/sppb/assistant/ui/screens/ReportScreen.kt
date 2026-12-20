@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.sppb.assistant.data.AssessmentRecord
+import com.sppb.assistant.data.fromFirstRise
 import com.sppb.assistant.data.ITEM_CN
 import com.sppb.assistant.data.SppbJson
 import com.sppb.assistant.data.ITEM_ORDER
@@ -235,7 +236,8 @@ private fun keyLine(item: String, o: com.sppb.assistant.data.ItemOutcomeDto): St
     com.sppb.assistant.data.ITEM_STS -> {
         val d = SppbJson.parseSts(o.detailRaw)
         if (d.totalSeconds == null) "—" else
-            "${PlainLanguage.fmt1(d.totalSeconds)} 秒 · 站起 ${d.standCount ?: 0} 次"
+            if (d.fromFirstRise) "首次起身至第 5 次站直 · ${PlainLanguage.fmt2(d.totalSeconds)} 秒"
+            else "旧版首次至第 5 次站直 · ${PlainLanguage.fmt2(d.totalSeconds)} 秒"
     }
     com.sppb.assistant.data.ITEM_BALANCE -> {
         val d = SppbJson.parseBalance(o.detailRaw)

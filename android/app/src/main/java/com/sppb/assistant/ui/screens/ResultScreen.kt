@@ -151,7 +151,7 @@ fun ResultScreen(
                 }
             }
 
-            report.notes.filter { it.contains("未手动标定") || it.contains("没有标定") || it.contains("不能作为标准") }.forEach {
+            report.notes.filter { it.contains("未手动标定") || it.contains("没有标定") || it.contains("不能作为标准") || it.startsWith("起坐按首次起身") }.forEach {
                 NoteBox(text = it.replace("**", ""), kind = NoteKind.WARN)
             }
             // ── 数据来源 ────────
